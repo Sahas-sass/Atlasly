@@ -1,36 +1,34 @@
 import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { Logo } from '@/components';
-import { fontAssets, ThemeProvider, useTheme } from '@/theme';
+import { SessionProvider } from '@/features/auth/SessionProvider';
+import { RootNavigator } from '@/navigation/RootNavigator';
+import { fontAssets, ThemeProvider } from '@/theme';
 
-function Placeholder() {
-  const { colors, spacing, typography } = useTheme();
-  return (
-    <View style={[styles.container, { backgroundColor: colors.background, gap: spacing.md }]}>
-      <Logo size={96} />
-      <Text style={[typography.hero, { color: colors.text }]}>Atlasly</Text>
-      <Text style={[typography.body, { color: colors.textMuted }]}>Explore the world.</Text>
-      <StatusBar style="auto" />
-    </View>
-  );
-}
+// Keep the native splash (white logo on navy) visible until fonts are ready.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function App() {
-  const [fontsLoaded] = useFonts(fontAssets);
-  if (!fontsLoaded) return null;
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const ready = fontsLoaded || !!fontError;
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+
+  if (!ready) return null;
 
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <Placeholder />
+        <SessionProvider>
+          <StatusBar style="auto" />
+          <RootNavigator />
+        </SessionProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-});
