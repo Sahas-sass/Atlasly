@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# local editor / AI tool settings
+.claude/
+.vscode/
