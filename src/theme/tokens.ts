@@ -1,68 +1,90 @@
 /**
  * Design tokens for Atlasly.
- * Every colour, spacing value, font size and radius used in the app lives here,
- * so the whole UI stays consistent and easy to re-theme (e.g. dark mode).
+ * Every colour, spacing value, font style and radius used in the app lives here,
+ * so the whole UI stays consistent and easy to re-theme (light / dark).
+ *
+ * Visual direction: deep navy + warm sand-gold on a soft cream background,
+ * serif display headings, large photo cards with rounded corners.
  */
+import { fonts } from './fonts';
 
 export const palette = {
-  primary: '#2563EB',
-  primaryDark: '#1D4ED8',
-  accent: '#F59E0B',
-  danger: '#DC2626',
-  success: '#16A34A',
-  warning: '#F97316',
+  navy900: '#0B1426',
+  navy800: '#0F1B33',
+  navy700: '#16244A',
+  navy600: '#22335F',
+  gold500: '#C9965B',
+  gold400: '#D6AA72',
+  gold300: '#E4C495',
+  cream50: '#FBF8F4',
+  cream100: '#F5F0E9',
+  cream200: '#ECE4D8',
   white: '#FFFFFF',
-  black: '#000000',
-  gray50: '#F8FAFC',
-  gray100: '#F1F5F9',
-  gray200: '#E2E8F0',
-  gray400: '#94A3B8',
-  gray500: '#64748B',
-  gray700: '#334155',
-  gray800: '#1E293B',
-  gray900: '#0F172A',
+  gray400: '#9AA0AD',
+  gray500: '#7A8190',
+  red500: '#D64545',
+  green500: '#2E9E6B',
+  orange500: '#E07B39',
 } as const;
 
 export type ThemeColors = {
   primary: string;
   onPrimary: string;
   accent: string;
+  onAccent: string;
   background: string;
   surface: string;
+  surfaceMuted: string;
   border: string;
   text: string;
   textMuted: string;
+  textOnImage: string;
   danger: string;
   success: string;
   offline: string;
+  star: string;
 };
 
 export const lightColors: ThemeColors = {
-  primary: palette.primary,
+  primary: palette.navy800,
   onPrimary: palette.white,
-  accent: palette.accent,
-  background: palette.gray50,
+  accent: palette.gold500,
+  onAccent: palette.navy900,
+  background: palette.cream100,
   surface: palette.white,
-  border: palette.gray200,
-  text: palette.gray900,
+  surfaceMuted: palette.cream200,
+  border: palette.cream200,
+  text: palette.navy900,
   textMuted: palette.gray500,
-  danger: palette.danger,
-  success: palette.success,
-  offline: palette.warning,
+  textOnImage: palette.white,
+  danger: palette.red500,
+  success: palette.green500,
+  offline: palette.orange500,
+  star: '#F2B84B',
 };
 
 export const darkColors: ThemeColors = {
-  primary: '#3B82F6',
-  onPrimary: palette.white,
-  accent: palette.accent,
-  background: palette.gray900,
-  surface: palette.gray800,
-  border: palette.gray700,
-  text: palette.gray50,
+  primary: palette.gold400,
+  onPrimary: palette.navy900,
+  accent: palette.gold400,
+  onAccent: palette.navy900,
+  background: palette.navy900,
+  surface: palette.navy800,
+  surfaceMuted: palette.navy700,
+  border: palette.navy600,
+  text: palette.cream50,
   textMuted: palette.gray400,
-  danger: '#F87171',
-  success: '#4ADE80',
-  offline: palette.warning,
+  textOnImage: palette.white,
+  danger: '#F07A7A',
+  success: '#5CCB98',
+  offline: palette.orange500,
+  star: '#F2B84B',
+};
+
+/** Gradient stops (expo-linear-gradient). */
+export const gradients = {
+  gold: [palette.gold300, palette.gold500] as const,
+  imageFade: ['transparent', 'rgba(11,20,38,0.85)'] as const,
 };
 
 export const spacing = {
@@ -72,21 +94,35 @@ export const spacing = {
   lg: 16,
   xl: 24,
   xxl: 32,
+  xxxl: 48,
 } as const;
 
 export const radius = {
-  sm: 6,
-  md: 12,
-  lg: 16,
+  sm: 8,
+  md: 14,
+  lg: 22,
+  xl: 28,
   pill: 999,
 } as const;
 
 export const typography = {
-  title: { fontSize: 24, fontWeight: '700' },
-  heading: { fontSize: 18, fontWeight: '600' },
-  body: { fontSize: 15, fontWeight: '400' },
-  caption: { fontSize: 13, fontWeight: '400' },
-  button: { fontSize: 16, fontWeight: '600' },
+  hero: { fontFamily: fonts.display, fontSize: 36, lineHeight: 42 },
+  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34 },
+  heading: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24 },
+  subheading: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20 },
+  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 },
+  caption: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
+  button: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20 },
+} as const;
+
+export const shadows = {
+  card: {
+    shadowColor: palette.navy900,
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
 } as const;
 
 /** Minimum touch target size (44pt iOS / 48dp Android). */
@@ -98,7 +134,9 @@ export type Theme = {
   spacing: typeof spacing;
   radius: typeof radius;
   typography: typeof typography;
+  shadows: typeof shadows;
 };
 
-export const lightTheme: Theme = { dark: false, colors: lightColors, spacing, radius, typography };
-export const darkTheme: Theme = { dark: true, colors: darkColors, spacing, radius, typography };
+const base = { spacing, radius, typography, shadows };
+export const lightTheme: Theme = { dark: false, colors: lightColors, ...base };
+export const darkTheme: Theme = { dark: true, colors: darkColors, ...base };

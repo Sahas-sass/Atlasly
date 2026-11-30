@@ -23,7 +23,8 @@
     },
     "scheme": "atlasly",
     "plugins": [
-      "expo-font"
+      "expo-font",
+      "expo-image"
     ]
   }
 }
