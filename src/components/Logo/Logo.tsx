@@ -17,9 +17,11 @@ type Props = {
   withWordmark?: boolean;
 };
 
-export function Logo({ size = 48, tone = 'dark', withWordmark = false }: Props) {
-  const { typography, spacing } = useTheme();
-  const markColor = tone === 'dark' ? palette.navy800 : palette.cream50;
+export function Logo({ size = 48, tone, withWordmark = false }: Props) {
+  const { typography, spacing, dark } = useTheme();
+  // Default: navy mark on light theme, white mark on dark theme, so it is always visible.
+  const resolvedTone = tone ?? (dark ? 'light' : 'dark');
+  const markColor = resolvedTone === 'dark' ? palette.navy800 : palette.white;
 
   return (
     <View
