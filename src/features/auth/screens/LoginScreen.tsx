@@ -15,12 +15,13 @@ import {
 
 import { Button, IconButton, Logo, Screen, TextField } from '@/components';
 import type { AuthScreenProps } from '@/navigation/types';
-import { getErrorMessage } from '@/services/errors';
+import { getErrorMessage, isInvalidCredentials } from '@/services/errors';
 import { useAppDispatch } from '@/store/hooks';
 import { gradients, TOUCH_TARGET, useTheme } from '@/theme';
 
 import { useLoginMutation } from '../api/authApi';
 import { startSession } from '../authSlice';
+import { DEMO_ACCOUNT, SIMULATED_SIGNUP_NOTE } from '../constants';
 import { FormMessage } from '../components/FormMessage';
 import { loginSchema, type LoginFormValues } from '../validation/schemas';
 
@@ -60,6 +61,13 @@ export function LoginScreen({ navigation, route }: AuthScreenProps<'Login'>) {
     if (error) reset();
   };
 
+  /** Fills in the built-in DummyJSON user (new sign-ups are not saved by the API). */
+  const fillDemoAccount = () => {
+    clearServerError();
+    setValue('username', DEMO_ACCOUNT.username, { shouldValidate: true });
+    setValue('password', DEMO_ACCOUNT.password, { shouldValidate: true });
+  };
+
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
@@ -97,10 +105,19 @@ export function LoginScreen({ navigation, route }: AuthScreenProps<'Login'>) {
           {registeredUsername && !error ? (
             <FormMessage
               tone="success"
-              message={`Account created for ${registeredUsername}. The DummyJSON demo API does not save new users, so sign in with the demo account below.`}
+              message={`Account created for ${registeredUsername}. ${SIMULATED_SIGNUP_NOTE}`}
             />
           ) : null}
-          {error ? <FormMessage tone="error" message={getErrorMessage(error)} /> : null}
+          {error ? (
+            <FormMessage
+              tone="error"
+              message={
+                isInvalidCredentials(error)
+                  ? `Invalid username or password. ${SIMULATED_SIGNUP_NOTE}`
+                  : getErrorMessage(error)
+              }
+            />
+          ) : null}
 
           <Controller
             control={control}
@@ -168,8 +185,14 @@ export function LoginScreen({ navigation, route }: AuthScreenProps<'Login'>) {
             testID="login-submit"
           />
 
+          <Button
+            label="Use demo account"
+            variant="outline"
+            onPress={fillDemoAccount}
+            testID="login-demo"
+          />
           <Text style={[typography.caption, { color: colors.textMuted, textAlign: 'center' }]}>
-            Demo account: emilys / emilyspass
+            Demo login: {DEMO_ACCOUNT.username} / {DEMO_ACCOUNT.password}
           </Text>
 
           <Pressable

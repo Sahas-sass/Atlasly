@@ -28,3 +28,13 @@ export function isNetworkError(error: unknown): boolean {
     (error.status === 'FETCH_ERROR' || error.status === 'TIMEOUT_ERROR')
   );
 }
+
+/** DummyJSON answers a wrong username/password with HTTP 400 "Invalid credentials". */
+export function isInvalidCredentials(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'status' in error &&
+    (error.status === 400 || error.status === 401)
+  );
+}
