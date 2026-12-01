@@ -1,0 +1,30 @@
+import type { SerializedError } from '@reduxjs/toolkit';
+import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
+
+/** Turns any RTK Query / thunk error into a short message a user can understand. */
+export function getErrorMessage(
+  error: FetchBaseQueryError | SerializedError | undefined,
+  fallback = 'Something went wrong. Please try again.',
+): string {
+  if (!error) return fallback;
+
+  if ('status' in error) {
+    if (error.status === 'FETCH_ERROR') return 'No internet connection. Check your network.';
+    if (error.status === 'TIMEOUT_ERROR') return 'The server took too long to respond.';
+    const data = error.data as { message?: unknown } | undefined;
+    if (data && typeof data.message === 'string') return data.message;
+    return fallback;
+  }
+
+  return error.message ?? fallback;
+}
+
+/** True when the request failed because the device could not reach the server. */
+export function isNetworkError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'status' in error &&
+    (error.status === 'FETCH_ERROR' || error.status === 'TIMEOUT_ERROR')
+  );
+}
