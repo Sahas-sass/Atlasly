@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRef, type ComponentRef } from 'react';
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
@@ -29,11 +29,16 @@ export function LoginScreen({ navigation, route }: AuthScreenProps<'Login'>) {
 
   const registeredUsername = route.params?.registeredUsername;
 
-  const { control, handleSubmit } = useForm<LoginFormValues>({
+  const { control, handleSubmit, setValue } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { username: registeredUsername ?? '', password: '' },
     mode: 'onTouched',
   });
+
+  // Coming back from Register reuses this screen, so prefill the new username here too.
+  useEffect(() => {
+    if (registeredUsername) setValue('username', registeredUsername);
+  }, [registeredUsername, setValue]);
 
   const onSubmit = handleSubmit(async (values) => {
     try {
