@@ -7,7 +7,8 @@ import {
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useMemo } from 'react';
 
-import { useSession } from '@/features/auth/SessionProvider';
+import { selectAuthStatus } from '@/features/auth/authSlice';
+import { useAppSelector } from '@/store/hooks';
 import { useTheme } from '@/theme';
 
 import { AuthNavigator } from './AuthNavigator';
@@ -16,9 +17,9 @@ import type { RootStackParamList } from './types';
 
 const Root = createNativeStackNavigator<RootStackParamList>();
 
-/** Switches between the auth flow and the main app depending on the session. */
+/** Switches between the auth flow and the main app based on the Redux auth state. */
 export function RootNavigator() {
-  const { isSignedIn } = useSession();
+  const isSignedIn = useAppSelector(selectAuthStatus) === 'signedIn';
   const theme = useTheme();
 
   const navTheme = useMemo<NavTheme>(() => {

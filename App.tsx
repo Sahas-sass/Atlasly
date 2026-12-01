@@ -5,17 +5,25 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 
-import { SessionProvider } from '@/features/auth/SessionProvider';
+import { restoreSession, selectAuthStatus } from '@/features/auth/authSlice';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { store } from '@/store';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fontAssets, ThemeProvider } from '@/theme';
 
-// Keep the native splash (white logo on navy) visible until fonts are ready.
+// Keep the native splash (white logo on navy) visible until fonts and session are ready.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-export default function App() {
+function AppContent() {
+  const dispatch = useAppDispatch();
   const [fontsLoaded, fontError] = useFonts(fontAssets);
-  const ready = fontsLoaded || !!fontError;
+  const restoring = useAppSelector(selectAuthStatus) === 'restoring';
+  const ready = (fontsLoaded || !!fontError) && !restoring;
+
+  // Reads the token from SecureStore and checks it before showing any screen.
+  useEffect(() => {
+    dispatch(restoreSession());
+  }, [dispatch]);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
@@ -24,13 +32,19 @@ export default function App() {
   if (!ready) return null;
 
   return (
+    <>
+      <StatusBar style="auto" />
+      <RootNavigator />
+    </>
+  );
+}
+
+export default function App() {
+  return (
     <Provider store={store}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <SessionProvider>
-            <StatusBar style="auto" />
-            <RootNavigator />
-          </SessionProvider>
+          <AppContent />
         </ThemeProvider>
       </SafeAreaProvider>
     </Provider>

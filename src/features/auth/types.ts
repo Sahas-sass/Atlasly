@@ -20,3 +20,9 @@ export type RegisterRequest = {
   email: string;
   password: string;
 };
+
+/** Keeps only the fields the app needs (DummyJSON returns a much larger user record). */
+export function toUser(raw: User): User {
+  const { id, username, email, firstName, lastName, image } = raw;
+  return { id, username, email, firstName, lastName, image };
+}

@@ -1,36 +1,164 @@
-import { Text, View } from 'react-native';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useRef, type ComponentRef } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  Text,
+  View,
+  type TextInput,
+} from 'react-native';
 
-import { Button, IconButton, Logo, Screen } from '@/components';
+import { Button, IconButton, Logo, Screen, TextField } from '@/components';
 import type { AuthScreenProps } from '@/navigation/types';
-import { useTheme } from '@/theme';
+import { getErrorMessage } from '@/services/errors';
+import { useAppDispatch } from '@/store/hooks';
+import { TOUCH_TARGET, useTheme } from '@/theme';
 
-import { useSession } from '../SessionProvider';
+import { useLoginMutation } from '../api/authApi';
+import { startSession } from '../authSlice';
+import { FormMessage } from '../components/FormMessage';
+import { loginSchema, type LoginFormValues } from '../validation/schemas';
 
-/** Placeholder: form, validation and DummyJSON login are added in the authentication part. */
 export function LoginScreen({ navigation, route }: AuthScreenProps<'Login'>) {
   const { colors, spacing, typography } = useTheme();
-  const { signIn } = useSession();
+  const dispatch = useAppDispatch();
+  const [login, { isLoading, error, reset }] = useLoginMutation();
+  const passwordRef = useRef<ComponentRef<typeof TextInput> | null>(null);
+
+  const registeredUsername = route.params?.registeredUsername;
+
+  const { control, handleSubmit } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { username: registeredUsername ?? '', password: '' },
+    mode: 'onTouched',
+  });
+
+  const onSubmit = handleSubmit(async (values) => {
+    try {
+      const session = await login(values).unwrap();
+      // Saves the token to SecureStore; RootNavigator then switches to the main tabs.
+      await dispatch(startSession(session)).unwrap();
+    } catch {
+      // The API error is shown from the mutation state below.
+    }
+  });
+
+  /** Typing again hides the previous server error. */
+  const clearServerError = () => {
+    if (error) reset();
+  };
 
   return (
-    <Screen scroll>
-      <IconButton icon="arrow-left" accessibilityLabel="Go back" onPress={navigation.goBack} />
-      <View style={{ alignItems: 'center', gap: spacing.md, marginVertical: spacing.xxl }}>
-        <Logo size={64} />
-        <Text style={[typography.title, { color: colors.text }]}>Welcome back</Text>
-        <Text style={[typography.body, { color: colors.textMuted }]}>
-          {route.params?.registeredUsername
-            ? `Account created for ${route.params.registeredUsername}. Please sign in.`
-            : 'Sign in to continue your journey.'}
-        </Text>
-      </View>
-      <View style={{ gap: spacing.md }}>
-        <Button label="Sign in" withArrow onPress={signIn} testID="login-submit" />
-        <Button
-          label="I don't have an account"
-          variant="outline"
-          onPress={() => navigation.navigate('Register')}
-        />
-      </View>
-    </Screen>
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <Screen scroll>
+        <IconButton icon="arrow-left" accessibilityLabel="Go back" onPress={navigation.goBack} />
+
+        <View style={{ alignItems: 'center', gap: spacing.md, marginVertical: spacing.xl }}>
+          <Logo size={64} />
+          <Text style={[typography.title, { color: colors.text }]}>Welcome back</Text>
+          <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center' }]}>
+            Sign in to continue your journey.
+          </Text>
+        </View>
+
+        <View style={{ gap: spacing.lg }}>
+          {registeredUsername && !error ? (
+            <FormMessage
+              tone="success"
+              message={`Account created for ${registeredUsername}. The DummyJSON demo API does not save new users, so sign in with the demo account below.`}
+            />
+          ) : null}
+          {error ? <FormMessage tone="error" message={getErrorMessage(error)} /> : null}
+
+          <Controller
+            control={control}
+            name="username"
+            render={({ field, fieldState }) => (
+              <TextField
+                ref={field.ref}
+                label="Username"
+                icon="user"
+                placeholder="e.g. emilys"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="username"
+                textContentType="username"
+                returnKeyType="next"
+                value={field.value}
+                onChangeText={(text) => {
+                  clearServerError();
+                  field.onChange(text);
+                }}
+                onBlur={field.onBlur}
+                onSubmitEditing={() => passwordRef.current?.focus()}
+                error={fieldState.error?.message}
+                testID="login-username"
+              />
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="password"
+            render={({ field, fieldState }) => (
+              <TextField
+                ref={(input) => {
+                  field.ref(input);
+                  passwordRef.current = input;
+                }}
+                label="Password"
+                icon="lock"
+                placeholder="Your password"
+                secureToggle
+                autoCapitalize="none"
+                autoComplete="password"
+                textContentType="password"
+                returnKeyType="go"
+                value={field.value}
+                onChangeText={(text) => {
+                  clearServerError();
+                  field.onChange(text);
+                }}
+                onBlur={field.onBlur}
+                onSubmitEditing={() => onSubmit()}
+                error={fieldState.error?.message}
+                testID="login-password"
+              />
+            )}
+          />
+
+          <Button
+            label="Sign in"
+            withArrow
+            loading={isLoading}
+            onPress={onSubmit}
+            style={{ marginTop: spacing.sm }}
+            testID="login-submit"
+          />
+
+          <Text style={[typography.caption, { color: colors.textMuted, textAlign: 'center' }]}>
+            Demo account: emilys / emilyspass
+          </Text>
+
+          <Pressable
+            onPress={() => navigation.navigate('Register')}
+            accessibilityRole="link"
+            style={{ minHeight: TOUCH_TARGET, justifyContent: 'center' }}
+          >
+            <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center' }]}>
+              New to Atlasly?{' '}
+              <Text style={[typography.subheading, { color: colors.accent }]}>
+                Create an account
+              </Text>
+            </Text>
+          </Pressable>
+        </View>
+      </Screen>
+    </KeyboardAvoidingView>
   );
 }

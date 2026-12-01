@@ -1,6 +1,13 @@
 import { api } from '@/services/api';
 
-import type { LoginRequest, LoginResponse, RegisterRequest, Tokens, User } from '../types';
+import {
+  toUser,
+  type LoginRequest,
+  type LoginResponse,
+  type RegisterRequest,
+  type Tokens,
+  type User,
+} from '../types';
 
 /** Access tokens from DummyJSON last this long; the refresh token renews them. */
 export const TOKEN_LIFETIME_MINS = 60;
@@ -14,6 +21,11 @@ export const authApi = api.injectEndpoints({
         method: 'POST',
         body: { ...body, expiresInMins: TOKEN_LIFETIME_MINS },
       }),
+      transformResponse: (res: LoginResponse) => ({
+        ...toUser(res),
+        accessToken: res.accessToken,
+        refreshToken: res.refreshToken,
+      }),
     }),
 
     /** Validates a token and returns its user. The token is passed explicitly on restore. */
@@ -22,6 +34,7 @@ export const authApi = api.injectEndpoints({
         url: '/auth/me',
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       }),
+      transformResponse: toUser,
     }),
 
     refreshToken: build.mutation<Tokens, string>({
