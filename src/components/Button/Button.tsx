@@ -10,7 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { gradients, TOUCH_TARGET, useTheme } from '@/theme';
+import { gradients, palette, TOUCH_TARGET, useTheme } from '@/theme';
 
 type Variant = 'gold' | 'primary' | 'outline';
 
@@ -21,6 +21,8 @@ type Props = {
   /** Shows a round arrow badge at the end, like the "Let's Explore →" button. */
   withArrow?: boolean;
   loading?: boolean;
+  /** Outline button placed on a dark photo: white text and a translucent border. */
+  onDark?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -32,6 +34,7 @@ export function Button({
   variant = 'gold',
   withArrow = false,
   loading = false,
+  onDark = false,
   disabled = false,
   style,
   testID,
@@ -40,7 +43,13 @@ export function Button({
   const isDisabled = disabled || loading;
 
   const textColor =
-    variant === 'gold' ? colors.onAccent : variant === 'primary' ? colors.onPrimary : colors.text;
+    variant === 'gold'
+      ? colors.onAccent
+      : variant === 'primary'
+        ? colors.onPrimary
+        : onDark
+          ? palette.white
+          : colors.text;
 
   const content = (
     <View style={[styles.row, { paddingHorizontal: spacing.xl, gap: spacing.sm }]}>
@@ -76,7 +85,10 @@ export function Button({
         styles.base,
         { borderRadius: radius.pill, opacity: isDisabled ? 0.6 : pressed ? 0.85 : 1 },
         variant === 'primary' && { backgroundColor: colors.primary },
-        variant === 'outline' && { borderWidth: 1.5, borderColor: colors.border },
+        variant === 'outline' && {
+          borderWidth: 1.5,
+          borderColor: onDark ? 'rgba(255,255,255,0.45)' : colors.border,
+        },
         style,
       ]}
     >

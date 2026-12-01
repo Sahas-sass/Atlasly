@@ -1,10 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  StyleSheet,
   Text,
   View,
   type TextInput,
@@ -14,15 +17,17 @@ import { Button, IconButton, Logo, Screen, TextField } from '@/components';
 import type { AuthScreenProps } from '@/navigation/types';
 import { getErrorMessage } from '@/services/errors';
 import { useAppDispatch } from '@/store/hooks';
-import { TOUCH_TARGET, useTheme } from '@/theme';
+import { gradients, TOUCH_TARGET, useTheme } from '@/theme';
 
 import { useLoginMutation } from '../api/authApi';
 import { startSession } from '../authSlice';
 import { FormMessage } from '../components/FormMessage';
 import { loginSchema, type LoginFormValues } from '../validation/schemas';
 
+const bannerImage = require('../../../../assets/images/moraine-lake.jpg');
+
 export function LoginScreen({ navigation, route }: AuthScreenProps<'Login'>) {
-  const { colors, spacing, typography } = useTheme();
+  const { colors, radius, spacing, typography } = useTheme();
   const dispatch = useAppDispatch();
   const [login, { isLoading, error, reset }] = useLoginMutation();
   const passwordRef = useRef<ComponentRef<typeof TextInput> | null>(null);
@@ -61,10 +66,27 @@ export function LoginScreen({ navigation, route }: AuthScreenProps<'Login'>) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Screen scroll>
-        <IconButton icon="arrow-left" accessibilityLabel="Go back" onPress={navigation.goBack} />
+        <View style={[styles.banner, { borderRadius: radius.xl }]}>
+          <Image
+            source={bannerImage}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            accessible
+            accessibilityLabel="Moraine Lake in the Canadian Rockies"
+          />
+          <LinearGradient colors={gradients.imageFade} style={StyleSheet.absoluteFill} />
+          <IconButton
+            icon="arrow-left"
+            accessibilityLabel="Go back"
+            onPress={navigation.goBack}
+            style={{ margin: spacing.md }}
+          />
+          <View style={[styles.bannerLogo, { padding: spacing.lg }]}>
+            <Logo size={40} tone="light" withWordmark />
+          </View>
+        </View>
 
-        <View style={{ alignItems: 'center', gap: spacing.md, marginVertical: spacing.xl }}>
-          <Logo size={64} />
+        <View style={{ alignItems: 'center', gap: spacing.sm, marginVertical: spacing.xl }}>
           <Text style={[typography.title, { color: colors.text }]}>Welcome back</Text>
           <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center' }]}>
             Sign in to continue your journey.
@@ -167,3 +189,8 @@ export function LoginScreen({ navigation, route }: AuthScreenProps<'Login'>) {
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  banner: { height: 200, overflow: 'hidden', justifyContent: 'space-between' },
+  bannerLogo: { alignItems: 'flex-start' },
+});
