@@ -11,8 +11,12 @@ export function getErrorMessage(
   if ('status' in error) {
     if (error.status === 'FETCH_ERROR') return 'No internet connection. Check your network.';
     if (error.status === 'TIMEOUT_ERROR') return 'The server took too long to respond.';
-    const data = error.data as { message?: unknown } | undefined;
+    if (error.status === 429) return 'Too many requests. Wait a few seconds and try again.';
+    // DummyJSON: { message }. REST Countries v5: { errors: [{ message, code }] }.
+    const data = error.data as { message?: unknown; errors?: { message?: unknown }[] } | undefined;
     if (data && typeof data.message === 'string') return data.message;
+    const first = data?.errors?.[0]?.message;
+    if (typeof first === 'string') return first;
     return fallback;
   }
 
