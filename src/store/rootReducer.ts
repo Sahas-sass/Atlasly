@@ -5,6 +5,7 @@ import { countriesApi } from '@/features/countries/api/countriesApi';
 import { photosApi } from '@/features/countries/api/photosApi';
 import { favouritesReducer } from '@/features/favourites/favouritesSlice';
 import { networkReducer } from '@/features/offline/networkSlice';
+import { settingsReducer } from '@/features/settings/settingsSlice';
 import { api } from '@/services/api';
 
 export const rootReducer = combineReducers({
@@ -14,4 +15,5 @@ export const rootReducer = combineReducers({
   auth: authReducer,
   favourites: favouritesReducer,
   network: networkReducer,
+  settings: settingsReducer,
 });
