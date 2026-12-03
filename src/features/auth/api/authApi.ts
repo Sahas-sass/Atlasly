@@ -1,5 +1,6 @@
 import { api } from '@/services/api';
 
+import { TOKEN_LIFETIME_MINS } from '../constants';
 import {
   toUser,
   type LoginRequest,
@@ -9,8 +10,7 @@ import {
   type User,
 } from '../types';
 
-/** Access tokens from DummyJSON last this long; the refresh token renews them. */
-export const TOKEN_LIFETIME_MINS = 60;
+export { TOKEN_LIFETIME_MINS };
 
 /** DummyJSON auth endpoints — https://dummyjson.com/docs/auth */
 export const authApi = api.injectEndpoints({
@@ -50,6 +50,7 @@ export const authApi = api.injectEndpoints({
       query: (body) => ({ url: '/users/add', method: 'POST', body }),
     }),
   }),
+  overrideExisting: true,
 });
 
 export const { useLoginMutation, useRegisterMutation } = authApi;

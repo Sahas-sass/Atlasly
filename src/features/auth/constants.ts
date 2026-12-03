@@ -7,3 +7,6 @@ export const DEMO_ACCOUNT = { username: 'emilys', password: 'emilyspass' } as co
 
 export const SIMULATED_SIGNUP_NOTE =
   'The DummyJSON demo API does not save new accounts, so they cannot sign in. Tap "Use demo account" to continue.';
+
+/** Access tokens from DummyJSON last this long; the refresh token renews them. */
+export const TOKEN_LIFETIME_MINS = 60;

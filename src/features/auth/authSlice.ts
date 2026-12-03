@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
 import { api } from '@/services/api';
+import { sessionExpired, tokensRefreshed } from '@/services/authEvents';
 import { isNetworkError } from '@/services/errors';
 
 import { authApi } from './api/authApi';
@@ -94,7 +95,11 @@ const authSlice = createSlice({
       .addCase(restoreSession.rejected, () => ({ ...initialState, status: 'signedOut' }))
       // Sign out locally even if clearing storage throws.
       .addCase(logout.fulfilled, () => ({ ...initialState, status: 'signedOut' }))
-      .addCase(logout.rejected, () => ({ ...initialState, status: 'signedOut' }));
+      .addCase(logout.rejected, () => ({ ...initialState, status: 'signedOut' }))
+      .addCase(tokensRefreshed, (state, { payload }) => {
+        state.token = payload;
+      })
+      .addCase(sessionExpired, () => ({ ...initialState, status: 'signedOut' }));
   },
 });
 
