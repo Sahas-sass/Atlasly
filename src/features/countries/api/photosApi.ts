@@ -32,6 +32,7 @@ export const photosApi = createApi({
     },
   }),
   keepUnusedDataFor: 60 * 60,
+  refetchOnReconnect: true,
   endpoints: (build) => ({
     /**
      * Looks up candidate article titles in one request and returns the photo of
