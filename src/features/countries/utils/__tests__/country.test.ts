@@ -4,9 +4,11 @@ import {
   formatArea,
   formatCurrencies,
   formatList,
+  formatLocalTime,
   formatNumber,
   formatPopulation,
   normalise,
+  sortCountries,
   toCountryDetails,
   toCountrySummary,
 } from '../country';
@@ -23,7 +25,7 @@ describe('country formatting helpers', () => {
     expect(formatPopulation(Number.NaN)).toBe('—');
   });
 
-  it('formats numbers, area, currencies, and lists with fallbacks', () => {
+  it('formats numbers, area, currencies, lists and local UTC time', () => {
     expect(formatNumber(1234567)).toBe('1,234,567');
     expect(formatArea(377930)).toBe('377,930 km²');
     expect(formatArea(null)).toBe('—');
@@ -36,10 +38,17 @@ describe('country formatting helpers', () => {
     expect(formatCurrencies([])).toBe('—');
     expect(formatList(['English', 'Japanese'])).toBe('English, Japanese');
     expect(formatList([])).toBe('—');
+
+    const fixedUtc = new Date('2026-12-04T10:15:00Z');
+    expect(formatLocalTime(['UTC+05:30'], fixedUtc)).toBe('15:45 (UTC+05:30)');
+    expect(formatLocalTime(['UTC-05:00', 'UTC-06:00'], fixedUtc)).toBe(
+      '05:15 (UTC-05:00) (+1 zones)',
+    );
+    expect(formatLocalTime([], fixedUtc)).toBeNull();
   });
 });
 
-describe('country mappers and search filter', () => {
+describe('country mappers, search filter and sorting', () => {
   it('maps raw API objects and skips entries without code or name', () => {
     const raw: ApiCountry = {
       names: { common: 'Iceland', official: 'Iceland' },
@@ -59,6 +68,8 @@ describe('country mappers and search filter', () => {
       name: 'Iceland',
       capital: 'Reykjavík',
       region: 'Europe',
+      area: 103_000,
+      landlocked: false,
     });
 
     const details = toCountryDetails(raw);
@@ -68,7 +79,7 @@ describe('country mappers and search filter', () => {
     expect(toCountrySummary({ names: { common: 'NoCode' } })).toBeNull();
   });
 
-  it('filters by region and accent-insensitive name, capital, or code', () => {
+  it('filters by region, landlocked status and accent-insensitive query, and sorts cleanly', () => {
     const countries: CountrySummary[] = [
       {
         code: 'ISL',
@@ -78,6 +89,8 @@ describe('country mappers and search filter', () => {
         region: 'Europe',
         subregion: 'Northern Europe',
         population: 382_000,
+        area: 103_000,
+        landlocked: false,
         flagUrl: null,
         flagEmoji: '🇮🇸',
       },
@@ -89,14 +102,37 @@ describe('country mappers and search filter', () => {
         region: 'Asia',
         subregion: 'Eastern Asia',
         population: 125_700_000,
+        area: 377_930,
+        landlocked: false,
         flagUrl: null,
         flagEmoji: '🇯🇵',
+      },
+      {
+        code: 'CHE',
+        name: 'Switzerland',
+        officialName: 'Swiss Confederation',
+        capital: 'Bern',
+        region: 'Europe',
+        subregion: 'Western Europe',
+        population: 8_800_000,
+        area: 41_284,
+        landlocked: true,
+        flagUrl: null,
+        flagEmoji: '🇨🇭',
       },
     ];
 
     expect(normalise('Reykjavík')).toBe('reykjavik');
     expect(filterCountries(countries, 'reykjavik', null).map((c) => c.code)).toEqual(['ISL']);
     expect(filterCountries(countries, 'jpn', 'Asia').map((c) => c.code)).toEqual(['JPN']);
-    expect(filterCountries(countries, 'jpn', 'Europe')).toEqual([]);
+    expect(filterCountries(countries, '', 'Europe', true).map((c) => c.code)).toEqual(['CHE']);
+
+    expect(sortCountries(countries, 'population').map((c) => c.code)).toEqual([
+      'JPN',
+      'CHE',
+      'ISL',
+    ]);
+    expect(sortCountries(countries, 'area').map((c) => c.code)).toEqual(['JPN', 'ISL', 'CHE']);
+    expect(sortCountries(countries, 'name').map((c) => c.code)).toEqual(['ISL', 'JPN', 'CHE']);
   });
 });

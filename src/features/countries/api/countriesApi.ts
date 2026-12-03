@@ -1,6 +1,6 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
-import type { NetworkState } from '@/features/offline/networkSlice';
+import { type NetworkState, setLastSyncedAt } from '@/features/offline/networkSlice';
 import { countryCacheStorage } from '@/features/offline/storage/countryCacheStorage';
 import { isNetworkError } from '@/services/errors';
 
@@ -29,20 +29,20 @@ const LIST_FIELDS = [
   'region',
   'subregion',
   'population',
+  'area',
+  'landlocked',
   'flag.url_png',
   'flag.emoji',
 ].join(',');
 
 const DETAIL_FIELDS = [
   LIST_FIELDS,
-  'area',
   'currencies',
   'languages',
   'timezones',
   'borders',
   'continents',
   'calling_codes',
-  'landlocked',
   'descriptions',
   'flag.description',
   'links',
@@ -78,7 +78,10 @@ export const countriesApi = createApi({
       async queryFn(_arg, api, _extra, baseQuery) {
         if (isDeviceOffline(api.getState())) {
           const cached = await countryCacheStorage.loadCountries();
-          if (cached && cached.items.length > 0) return { data: cached.items };
+          if (cached && cached.items.length > 0) {
+            api.dispatch(setLastSyncedAt(cached.updatedAt));
+            return { data: cached.items };
+          }
         }
 
         const all: CountrySummary[] = [];
@@ -91,7 +94,10 @@ export const countriesApi = createApi({
           if (result.error) {
             if (isNetworkError(result.error)) {
               const cached = await countryCacheStorage.loadCountries();
-              if (cached && cached.items.length > 0) return { data: cached.items };
+              if (cached && cached.items.length > 0) {
+                api.dispatch(setLastSyncedAt(cached.updatedAt));
+                return { data: cached.items };
+              }
             }
             return { error: result.error };
           }
@@ -106,7 +112,8 @@ export const countriesApi = createApi({
         }
 
         all.sort((a, b) => a.name.localeCompare(b.name));
-        await countryCacheStorage.saveCountries(all);
+        const updatedAt = await countryCacheStorage.saveCountries(all);
+        if (updatedAt !== null) api.dispatch(setLastSyncedAt(updatedAt));
         return { data: all };
       },
       providesTags: [{ type: 'Country', id: 'LIST' }],

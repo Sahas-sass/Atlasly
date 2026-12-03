@@ -41,6 +41,8 @@ export type CountrySummary = {
   region: string;
   subregion: string | null;
   population: number;
+  area?: number | null;
+  landlocked?: boolean;
   flagUrl: string | null;
   flagEmoji: string;
 };

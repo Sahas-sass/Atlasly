@@ -4,6 +4,8 @@ import type { ApiCountry, CountryDetails, CountrySummary, Currency } from '../ty
 export const REGIONS = ['Africa', 'Americas', 'Asia', 'Europe', 'Oceania', 'Antarctic'] as const;
 export type Region = (typeof REGIONS)[number];
 
+export type CountrySort = 'name' | 'population' | 'area';
+
 const compact = (values: (string | undefined | null)[] | undefined): string[] =>
   (values ?? []).filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
 
@@ -28,6 +30,8 @@ export function toCountrySummary(country: ApiCountry): CountrySummary | null {
     region: country.region?.trim() || 'Other',
     subregion: country.subregion?.trim() || null,
     population: typeof country.population === 'number' ? country.population : 0,
+    area: typeof country.area?.kilometers === 'number' ? country.area.kilometers : null,
+    landlocked: country.landlocked === true,
     flagUrl: country.flag?.url_png || null,
     flagEmoji: country.flag?.emoji || '',
   };
@@ -65,7 +69,7 @@ export function toCountryDetails(country: ApiCountry): CountryDetails | null {
 
 /* ---------- formatting ---------- */
 
-/** 125_700_000 → "125.7M", 4_520 → "4.5K", 812 → "812". */
+/** 125_700_000 → "126M", 22_500_000 → "22.5M", 4_520 → "4.5K", 812 → "812". */
 export function formatPopulation(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '—';
   const units: [number, string][] = [
@@ -105,7 +109,30 @@ export function formatList(values: string[], empty = '—'): string {
   return values.length > 0 ? values.join(', ') : empty;
 }
 
-/* ---------- searching ---------- */
+const UTC_OFFSET_RE = /^UTC(?:([+-−])(\d{1,2})(?::(\d{2}))?)?$/i;
+
+/** Computes current local time from REST Countries UTC strings (e.g. "UTC+09:00"). */
+export function formatLocalTime(timezones: string[], now = new Date()): string | null {
+  if (timezones.length === 0) return null;
+  const primary = timezones[0].trim();
+  const match = UTC_OFFSET_RE.exec(primary);
+  if (!match) return null;
+
+  const signStr = match[1];
+  const hours = match[2] ? Number.parseInt(match[2], 10) : 0;
+  const mins = match[3] ? Number.parseInt(match[3], 10) : 0;
+  if (hours > 14 || mins >= 60) return null;
+
+  const sign = signStr === '-' || signStr === '−' ? -1 : 1;
+  const offsetMs = sign * (hours * 60 + mins) * 60_000;
+  const local = new Date(now.getTime() + offsetMs);
+  const hh = String(local.getUTCHours()).padStart(2, '0');
+  const mm = String(local.getUTCMinutes()).padStart(2, '0');
+  const suffix = timezones.length > 1 ? ` (+${timezones.length - 1} zones)` : '';
+  return `${hh}:${mm} (${primary})${suffix}`;
+}
+
+/* ---------- searching & sorting ---------- */
 
 /** Unicode combining accents (U+0300 to U+036F) left behind by NFD decomposition. */
 const COMBINING_MARKS = new RegExp('[\\u0300-\\u036f]', 'g');
@@ -115,15 +142,17 @@ export function normalise(text: string): string {
   return text.normalize('NFD').replace(COMBINING_MARKS, '').toLowerCase().trim();
 }
 
-/** Filters by region and by a search term matched against name, official name, capital and code. */
+/** Filters by region, landlocked status, and search term (name, official name, capital, code). */
 export function filterCountries(
   countries: CountrySummary[],
   query: string,
   region: string | null,
+  landlockedOnly = false,
 ): CountrySummary[] {
   const term = normalise(query);
   return countries.filter((c) => {
     if (region && c.region !== region) return false;
+    if (landlockedOnly && c.landlocked !== true) return false;
     if (!term) return true;
     return (
       normalise(c.name).includes(term) ||
@@ -132,4 +161,19 @@ export function filterCountries(
       c.code.toLowerCase() === term
     );
   });
+}
+
+/** Returns a new sorted array of countries without mutating the input. */
+export function sortCountries(countries: CountrySummary[], sort: CountrySort): CountrySummary[] {
+  if (sort === 'name') {
+    return [...countries].sort((a, b) => a.name.localeCompare(b.name));
+  }
+  if (sort === 'population') {
+    return [...countries].sort(
+      (a, b) => b.population - a.population || a.name.localeCompare(b.name),
+    );
+  }
+  return [...countries].sort(
+    (a, b) => (b.area ?? -1) - (a.area ?? -1) || a.name.localeCompare(b.name),
+  );
 }
