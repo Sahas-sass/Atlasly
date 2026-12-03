@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { FavouriteButton } from '@/features/favourites/components/FavouriteButton';
 import { useTheme } from '@/theme';
 
 import type { CountrySummary } from '../types';
@@ -67,7 +68,7 @@ export const CountryCard = memo(function CountryCard({ country, onPress }: Props
         </Text>
         <Text style={[typography.caption, { color: colors.textMuted }]}>people</Text>
       </View>
-      <Feather name="chevron-right" size={18} color={colors.textMuted} />
+      <FavouriteButton country={country} variant="ghost" />
     </Pressable>
   );
 });

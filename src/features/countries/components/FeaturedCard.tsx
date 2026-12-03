@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { FavouriteButton } from '@/features/favourites/components/FavouriteButton';
 import { gradients, useTheme } from '@/theme';
 
 import { photoSource, photoTitlesFor, useGetPlacePhotoQuery } from '../api/photosApi';
@@ -64,6 +65,12 @@ export function FeaturedCard({ country, onPress, width = 220 }: Props) {
       )}
       <LinearGradient colors={gradients.imageFade} style={StyleSheet.absoluteFill} />
 
+      <FavouriteButton
+        country={country}
+        variant="solid"
+        style={[styles.favourite, { top: spacing.md, right: spacing.md }]}
+      />
+
       <View style={[styles.footer, { padding: spacing.lg, gap: spacing.xs }]}>
         <Text style={[typography.heading, { color: colors.textOnImage }]} numberOfLines={1}>
           {country.flagEmoji} {country.name}
@@ -81,6 +88,7 @@ export function FeaturedCard({ country, onPress, width = 220 }: Props) {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
+  favourite: { position: 'absolute' },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   row: { flexDirection: 'row', alignItems: 'center' },
 });

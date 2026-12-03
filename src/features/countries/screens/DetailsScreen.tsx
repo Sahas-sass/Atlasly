@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton, Screen, StateView } from '@/components';
+import { FavouriteButton } from '@/features/favourites/components/FavouriteButton';
 import type { DetailsScreenProps } from '@/navigation/types';
 import { getErrorMessage } from '@/services/errors';
 import { palette, useTheme } from '@/theme';
@@ -42,7 +43,7 @@ export function DetailsScreen({ navigation, route }: DetailsScreenProps) {
     (!isLoading && !isError && data === null) ||
     (isError && 'status' in error && error.status === 404);
 
-  if (isLoading || isError || notFound || !data) {
+  if (!data && (isLoading || isError || notFound)) {
     return (
       <Screen edges={['top', 'bottom']}>
         <IconButton icon="chevron-left" accessibilityLabel="Go back" onPress={navigation.goBack} />
@@ -67,6 +68,8 @@ export function DetailsScreen({ navigation, route }: DetailsScreenProps) {
       </Screen>
     );
   }
+
+  if (!data) return null;
 
   return (
     <CountryView
@@ -155,9 +158,17 @@ function CountryView({
           />
 
           <View
-            style={[styles.topBar, { top: insets.top + spacing.sm, paddingHorizontal: spacing.xl }]}
+            style={[
+              styles.topBar,
+              {
+                top: insets.top + spacing.sm,
+                paddingHorizontal: spacing.xl,
+                justifyContent: 'space-between',
+              },
+            ]}
           >
             <IconButton icon="chevron-left" accessibilityLabel="Go back" onPress={onBack} />
+            <FavouriteButton country={country} variant="solid" />
           </View>
 
           <View style={[styles.heroText, { padding: spacing.xl, gap: spacing.xs }]}>
