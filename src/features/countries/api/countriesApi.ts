@@ -1,5 +1,9 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
+import type { NetworkState } from '@/features/offline/networkSlice';
+import { countryCacheStorage } from '@/features/offline/storage/countryCacheStorage';
+import { isNetworkError } from '@/services/errors';
+
 import type { ApiListResponse, CountryDetails, CountrySummary } from '../types';
 import { toCountryDetails, toCountrySummary } from '../utils/country';
 
@@ -44,6 +48,12 @@ const DETAIL_FIELDS = [
   'links',
 ].join(',');
 
+function isDeviceOffline(state: unknown): boolean {
+  const network = (state as { network?: NetworkState } | undefined)?.network;
+  if (!network) return false;
+  return !network.isConnected || network.isInternetReachable === false;
+}
+
 /**
  * REST Countries has its own API slice (not the shared DummyJSON `api`), so the
  * user's DummyJSON Bearer token is never sent to a third-party host.
@@ -60,11 +70,17 @@ export const countriesApi = createApi({
   }),
   // Country data barely changes: keep it for 30 min after the last screen stops using it.
   keepUnusedDataFor: 60 * 30,
+  refetchOnReconnect: true,
   tagTypes: ['Country'],
   endpoints: (build) => ({
-    /** Every country, sorted by name. Walks the API's pages and joins them. */
+    /** Every country, sorted by name. Falls back to AsyncStorage cache when offline. */
     getCountries: build.query<CountrySummary[], void>({
-      async queryFn(_arg, _api, _extra, baseQuery) {
+      async queryFn(_arg, api, _extra, baseQuery) {
+        if (isDeviceOffline(api.getState())) {
+          const cached = await countryCacheStorage.loadCountries();
+          if (cached && cached.items.length > 0) return { data: cached.items };
+        }
+
         const all: CountrySummary[] = [];
 
         for (let page = 0; page < MAX_PAGES; page++) {
@@ -72,7 +88,13 @@ export const countriesApi = createApi({
             url: '',
             params: { limit: PAGE_SIZE, offset: page * PAGE_SIZE, response_fields: LIST_FIELDS },
           });
-          if (result.error) return { error: result.error };
+          if (result.error) {
+            if (isNetworkError(result.error)) {
+              const cached = await countryCacheStorage.loadCountries();
+              if (cached && cached.items.length > 0) return { data: cached.items };
+            }
+            return { error: result.error };
+          }
 
           const body = result.data as ApiListResponse;
           const objects = body?.data?.objects ?? [];
@@ -84,6 +106,7 @@ export const countriesApi = createApi({
         }
 
         all.sort((a, b) => a.name.localeCompare(b.name));
+        await countryCacheStorage.saveCountries(all);
         return { data: all };
       },
       providesTags: [{ type: 'Country', id: 'LIST' }],
@@ -91,16 +114,35 @@ export const countriesApi = createApi({
 
     /**
      * One country by ISO alpha-3 code; Details only ever receives this code.
-     * Resolves to null when the code matches no country.
+     * Caches loaded details to AsyncStorage and falls back to the cache offline.
      */
     getCountryByCode: build.query<CountryDetails | null, string>({
-      query: (code) => ({
-        url: `/codes.alpha_3/${encodeURIComponent(code.toUpperCase())}`,
-        params: { response_fields: DETAIL_FIELDS },
-      }),
-      transformResponse: (body: ApiListResponse) => {
+      async queryFn(code, api, _extra, baseQuery) {
+        const upper = code.toUpperCase();
+
+        if (isDeviceOffline(api.getState())) {
+          const cached = await countryCacheStorage.loadCountryDetails(upper);
+          if (cached) return { data: cached };
+        }
+
+        const result = await baseQuery({
+          url: `/codes.alpha_3/${encodeURIComponent(upper)}`,
+          params: { response_fields: DETAIL_FIELDS },
+        });
+
+        if (result.error) {
+          if (isNetworkError(result.error)) {
+            const cached = await countryCacheStorage.loadCountryDetails(upper);
+            if (cached) return { data: cached };
+          }
+          return { error: result.error };
+        }
+
+        const body = result.data as ApiListResponse;
         const raw = body?.data?.objects?.[0];
-        return raw ? toCountryDetails(raw) : null;
+        const details = raw ? toCountryDetails(raw) : null;
+        if (details) await countryCacheStorage.saveCountryDetails(details);
+        return { data: details };
       },
       providesTags: (_result, _error, code) => [{ type: 'Country', id: code.toUpperCase() }],
     }),

@@ -85,9 +85,9 @@ export function HomeScreen({ navigation }: HomeScreenProps<'Home'>) {
   );
 
   let body: React.ReactElement | null = null;
-  if (isLoading) {
+  if (isLoading && !data) {
     body = <StateView type="loading" message="Loading countries…" />;
-  } else if (isError) {
+  } else if (isError && (!data || data.length === 0)) {
     body = (
       <StateView
         type="error"

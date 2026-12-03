@@ -47,9 +47,9 @@ export function ExploreScreen({ navigation, route }: ExploreScreenProps<'Explore
   };
 
   let state: React.ReactElement | null = null;
-  if (isLoading) {
+  if (isLoading && !data) {
     state = <StateView type="loading" message="Loading countries…" />;
-  } else if (isError) {
+  } else if (isError && (!data || data.length === 0)) {
     state = (
       <StateView
         type="error"
