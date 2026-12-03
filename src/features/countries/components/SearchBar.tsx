@@ -72,6 +72,7 @@ export function SearchBar({
           accessibilityRole="button"
           accessibilityLabel="Clear search"
           hitSlop={12}
+          style={styles.clearButton}
         >
           <Feather name="x-circle" size={18} color={colors.textMuted} />
         </Pressable>
@@ -83,4 +84,11 @@ export function SearchBar({
 const styles = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'center', minHeight: TOUCH_TARGET + 4 },
   input: { flex: 1, fontSize: 15, paddingVertical: 12 },
+  clearButton: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -12,
+  },
 });

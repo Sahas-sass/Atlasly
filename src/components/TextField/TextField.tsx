@@ -68,6 +68,7 @@ export function TextField({
             accessibilityRole="button"
             accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
             hitSlop={12}
+            style={styles.toggleButton}
           >
             <Feather name={hidden ? 'eye' : 'eye-off'} size={18} color={colors.textMuted} />
           </Pressable>
@@ -90,4 +91,11 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   input: { flex: 1, fontSize: 15, paddingVertical: 12 },
+  toggleButton: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -12,
+  },
 });

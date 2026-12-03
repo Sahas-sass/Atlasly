@@ -268,7 +268,7 @@ function CountryView({
                     accessibilityRole="button"
                     accessibilityLabel={`Open ${n.name}`}
                     style={({ pressed }) => ({
-                      minHeight: 40,
+                      minHeight: 44,
                       justifyContent: 'center',
                       paddingHorizontal: spacing.md,
                       borderRadius: radius.pill,

@@ -1,5 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+} from 'react-native-reanimated';
 
 import type { CountrySummary } from '@/features/countries/types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -15,11 +21,32 @@ type Props = {
   testID?: string;
 };
 
-/** 48dp heart toggle button backed by the Redux favourites slice. */
+/** 48dp Reanimated heart toggle button backed by the Redux favourites slice. */
 export function FavouriteButton({ country, variant = 'ghost', style, testID }: Props) {
   const { colors, shadows } = useTheme();
   const dispatch = useAppDispatch();
   const isFav = useAppSelector(selectIsFavourite(country.code));
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.get() }],
+  }));
+
+  const handlePress = () => {
+    const next = !isFav;
+    scale.set(
+      next
+        ? withSequence(
+            withSpring(1.28, { damping: 8, stiffness: 360 }),
+            withSpring(1, { damping: 12, stiffness: 260 }),
+          )
+        : withSequence(
+            withSpring(0.86, { damping: 14, stiffness: 320 }),
+            withSpring(1, { damping: 14, stiffness: 260 }),
+          ),
+    );
+    dispatch(toggleFavourite(country));
+  };
 
   const backgroundColor =
     variant === 'solid'
@@ -41,7 +68,7 @@ export function FavouriteButton({ country, variant = 'ghost', style, testID }: P
 
   return (
     <Pressable
-      onPress={() => dispatch(toggleFavourite(country))}
+      onPress={handlePress}
       accessibilityRole="button"
       accessibilityState={{ selected: isFav }}
       accessibilityLabel={
@@ -52,11 +79,13 @@ export function FavouriteButton({ country, variant = 'ghost', style, testID }: P
       style={({ pressed }) => [
         styles.base,
         variant === 'solid' && shadows.card,
-        { backgroundColor, opacity: pressed ? 0.7 : 1 },
+        { backgroundColor, opacity: pressed ? 0.75 : 1 },
         style,
       ]}
     >
-      <Feather name="heart" size={20} color={iconColor} />
+      <Animated.View style={animatedStyle}>
+        <Feather name="heart" size={20} color={iconColor} />
+      </Animated.View>
     </Pressable>
   );
 }
