@@ -6,9 +6,13 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 
-import { restoreSession, selectAuthStatus } from '@/features/auth/authSlice';
+import { ErrorBoundary } from '@/components';
+import { restoreSession, selectAuthStatus, selectCurrentUser } from '@/features/auth/authSlice';
 import { hydrateFavourites } from '@/features/favourites/favouritesSlice';
+import { userKeyFor } from '@/features/favourites/storage/favouritesStorage';
 import { attachNetworkAndFocusListeners } from '@/features/offline/networkListener';
+import { setLastSyncedAt } from '@/features/offline/networkSlice';
+import { countryCacheStorage } from '@/features/offline/storage/countryCacheStorage';
 import { hydrateSettings, selectThemeMode } from '@/features/settings/settingsSlice';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { store } from '@/store';
@@ -22,15 +26,29 @@ function AppContent() {
   const dispatch = useAppDispatch();
   const { dark } = useTheme();
   const [fontsLoaded, fontError] = useFonts(fontAssets);
-  const restoring = useAppSelector(selectAuthStatus) === 'restoring';
+  const authStatus = useAppSelector(selectAuthStatus);
+  const user = useAppSelector(selectCurrentUser);
+  const restoring = authStatus === 'restoring';
   const ready = (fontsLoaded || !!fontError) && !restoring;
 
-  // Reads the token from SecureStore and favourites/settings from AsyncStorage before showing screens.
+  // Reads the token from SecureStore and settings/cache metadata from AsyncStorage on launch.
   useEffect(() => {
     dispatch(restoreSession());
-    dispatch(hydrateFavourites());
     dispatch(hydrateSettings());
+    countryCacheStorage
+      .loadCountries()
+      .then((cached) => {
+        if (cached) dispatch(setLastSyncedAt(cached.updatedAt));
+      })
+      .catch(() => {});
   }, [dispatch]);
+
+  // Loads favourites scoped to whichever user is currently signed in.
+  useEffect(() => {
+    if (authStatus === 'signedIn') {
+      dispatch(hydrateFavourites(userKeyFor(user)));
+    }
+  }, [authStatus, dispatch, user]);
 
   // Connects NetInfo & AppState to Redux + RTK Query refetchOnReconnect / refetchOnFocus.
   useEffect(() => setupListeners(dispatch, attachNetworkAndFocusListeners), [dispatch]);
@@ -44,7 +62,9 @@ function AppContent() {
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <RootNavigator />
+      <ErrorBoundary>
+        <RootNavigator />
+      </ErrorBoundary>
     </>
   );
 }

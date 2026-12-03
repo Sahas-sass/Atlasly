@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar, Button, Screen } from '@/components';
 import { logout, selectCurrentUser } from '@/features/auth/authSlice';
-import { selectFavouritesCount } from '@/features/favourites/favouritesSlice';
+import { selectFavouritesCount, selectVisitedCount } from '@/features/favourites/favouritesSlice';
 import { selectThemeMode, setThemeMode } from '@/features/settings/settingsSlice';
 import type { ThemeMode } from '@/features/settings/storage/themeStorage';
 import type { ProfileScreenProps } from '@/navigation/types';
@@ -23,6 +23,7 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
   const user = useAppSelector(selectCurrentUser);
   const themeMode = useAppSelector(selectThemeMode);
   const savedCount = useAppSelector(selectFavouritesCount);
+  const visitedCount = useAppSelector(selectVisitedCount);
   const fullName = user ? `${user.firstName} ${user.lastName}` : 'Traveller';
 
   const rows: { icon: keyof typeof Feather.glyphMap; label: string; value: string }[] = [
@@ -96,7 +97,7 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
             <View style={{ flex: 1 }}>
               <Text style={[typography.caption, { color: colors.textMuted }]}>Saved places</Text>
               <Text style={[typography.body, { color: colors.text }]}>
-                {savedCount} {savedCount === 1 ? 'country' : 'countries'}
+                {savedCount} {savedCount === 1 ? 'country' : 'countries'} · {visitedCount} visited
               </Text>
             </View>
             <Feather name="chevron-right" size={18} color={colors.textMuted} />
