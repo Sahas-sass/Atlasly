@@ -24,12 +24,15 @@ function detailsKey(code: string): string {
 }
 
 export const countryCacheStorage = {
-  async saveCountries(items: CountrySummary[]): Promise<void> {
+  async saveCountries(items: CountrySummary[]): Promise<number | null> {
     try {
-      const payload: CachedCountries = { items, updatedAt: Date.now() };
+      const updatedAt = Date.now();
+      const payload: CachedCountries = { items, updatedAt };
       await AsyncStorage.setItem(COUNTRIES_LIST_KEY, JSON.stringify(payload));
+      return updatedAt;
     } catch {
       // Ignore cache write errors so online responses still succeed.
+      return null;
     }
   },
 
