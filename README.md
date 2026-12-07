@@ -2,7 +2,8 @@
 
 An offline-first **Travel & Countries** mobile application built for **IN3210 Assignment 2** using React Native, Expo SDK 58, TypeScript, Redux Toolkit, and RTK Query. Explore ~250 countries, save destinations to a user-scoped travel tracker (with bucket-list/visited tracking and offline travel notes), and keep browsing seamlessly when the device goes offline.
 
-Repository: <https://github.com/Sahas-sass/Atlasly>
+Repository: <https://github.com/Sahas-sass/Atlasly>  
+Android Release APK: <https://github.com/Sahas-sass/Atlasly/releases/latest>
 
 ---
 
@@ -82,6 +83,10 @@ Repository: <https://github.com/Sahas-sass/Atlasly>
 - **Username:** `emilys`
 - **Password:** `emilyspass`
 - Or tap **Use demo account** on the Login screen. *(DummyJSON's `/users/add` endpoint simulates registration without persisting new accounts on the server.)*
+
+### Android Release APK (Standalone Install)
+
+Download the prebuilt standalone Android `.apk` from [GitHub Releases (`v1.0.0`)](https://github.com/Sahas-sass/Atlasly/releases/tag/v1.0.0) (built via Expo EAS Build) to install and run Atlasly directly on Android without Expo Go or a local dev server.
 
 ---
 
